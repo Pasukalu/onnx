@@ -6114,21 +6114,24 @@ class TestShapeInference(TestShapeInferenceHelper):
             opset_imports=[make_opsetid(ONNX_DOMAIN, version)],
         )
 
+    @pytest.mark.parametrize("omit_axes", [False, True])
     @pytest.mark.parametrize("noop", [0, 1])
-    def test_reduce_sum_13_empty_axes(self, noop: int) -> None:
+    def test_reduce_sum_13_empty_axes(self, noop: int, omit_axes: bool) -> None:
         graph = self._make_graph(
             [("x", TensorProto.FLOAT, ("batch", 3, 5))],
             [
                 make_node(
                     "ReduceSum",
-                    ["x", "axes"],
+                    ["x"] if omit_axes else ["x", "axes"],
                     ["y"],
                     keepdims=0,
                     noop_with_empty_axes=noop,
                 )
             ],
             [],
-            initializer=[make_tensor("axes", TensorProto.INT64, [0], [])],
+            initializer=[]
+            if omit_axes
+            else [make_tensor("axes", TensorProto.INT64, [0], [])],
         )
         expected = ("batch", 3, 5) if noop else ()
         self._assert_inferred(
